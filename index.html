@@ -126,11 +126,20 @@
   details li { margin-bottom: 4px; }
   details a { color: var(--tlumeny); }
   .skryte { display: none !important; }
+  #hudbaTl {
+    position: fixed; z-index: 5;
+    top: calc(env(safe-area-inset-top) + 10px); right: 12px;
+    width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.16); color: #fff; font-size: 22px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  #hudbaTl.vyp { opacity: .55; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <canvas id="snih"></canvas>
+<button id="hudbaTl" type="button" aria-label="Vypnout hudbu">🎵</button>
 <div class="obal">
   <header>
     <svg id="strom" viewBox="0 0 300 232" aria-hidden="true">
@@ -149,7 +158,7 @@
     <h1>Kde je můj dárek? 🎁</h1>
     <p>Pod stromečkem je letos nějak prázdno… Ježíšek totiž dárek <b>schoval</b>.</p>
     <p>Čeká tě <b>10 cestovatelských hádanek</b>. Za každou správnou odpověď se na stromečku rozsvítí jedno písmenko. Nakonec je poskládáš a zjistíš, kde dárek hledat.</p>
-    <p>🔊 Zesil zvuk, některé hádanky se poslouchají.</p>
+    <p>🔊 Zesil zvuk: hraje vánoční hudba a některé hádanky se poslouchají. Hudbu vypneš tlačítkem 🎵 vpravo nahoře.</p>
     <button class="tl velke cervene" id="start">Začít hledat</button>
   </section>
 
@@ -346,8 +355,62 @@ const $ = (id) => document.getElementById(id);
 // ===================== Zvukové efekty =====================
 let ac = null;
 function zvukyStart() {
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {}
+  try {
+    // iPhone: ať hudba a efekty hrají, i když je telefon přepnutý na tichý režim (jako hádanky se zvukem)
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch {}
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {}
 }
+
+// ===================== Hudba v pozadí =====================
+// Jingle Bells (Calm) – Kevin MacLeod, CC BY 3.0 (Wikimedia Commons). Hraje potichu dokola.
+// Jde přes Web Audio, protože na iPhonu jinak nejde ztišit. Během poslechové hádanky se ztiší úplně.
+const HUDBA = {
+  url: WM + '8/8a/Jingle_Bells_%28Calm%29_%28ISRC_USUAN1100188%29.mp3',
+  hlasitost: 0.22,
+  zdroj: 'Hudba v pozadí: Jingle Bells (Calm) – Kevin MacLeod (incompetech.com), CC BY 3.0, <a href="https://commons.wikimedia.org/wiki/File:Jingle_Bells_(Calm)_(ISRC_USUAN1100188).mp3" target="_blank" rel="noopener">Wikimedia Commons</a>'
+};
+let hudbaGain = null, hudbaNacitani = null, hudbaZtlumeno = false;
+const hudbaZapnuta = () => stav.hudba !== false;
+function hudbaNastav(cas = 0.8) {
+  if (!hudbaGain || !ac) return;
+  const t = ac.currentTime, g = hudbaGain.gain;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(hudbaZapnuta() && !hudbaZtlumeno ? HUDBA.hlasitost : 0, t + cas);
+}
+function hudbaZtlum(ano) { hudbaZtlumeno = ano; hudbaNastav(ano ? 0.4 : 1.5); }
+function hudbaStart() {
+  zvukyStart();
+  if (!ac || hudbaNacitani || !hudbaZapnuta()) return;
+  hudbaNacitani = fetch(HUDBA.url)
+    .then(r => { if (!r.ok) throw new Error('hudba ' + r.status); return r.arrayBuffer(); })
+    .then(data => new Promise((ok, chyba) => ac.decodeAudioData(data, ok, chyba)))
+    .then(buffer => {
+      const zdroj = ac.createBufferSource();
+      zdroj.buffer = buffer; zdroj.loop = true;
+      hudbaGain = ac.createGain(); hudbaGain.gain.value = 0;
+      zdroj.connect(hudbaGain).connect(ac.destination);
+      zdroj.start();
+      hudbaNastav(2.5); // pomalý náběh
+    })
+    .catch(() => { hudbaNacitani = null; }); // bez internetu se hraje bez hudby; zkusí se to při dalším ťuknutí
+}
+function hudbaTlacitko() {
+  const tl = $('hudbaTl'), zap = hudbaZapnuta();
+  tl.textContent = zap ? '🎵' : '🔇';
+  tl.setAttribute('aria-label', zap ? 'Vypnout hudbu' : 'Zapnout hudbu');
+  tl.classList.toggle('vyp', !zap);
+}
+$('hudbaTl').onclick = () => {
+  stav.hudba = !hudbaZapnuta(); uloz();
+  hudbaTlacitko();
+  if (stav.hudba) hudbaStart();
+  hudbaNastav(0.4);
+};
+// Prohlížeč pustí zvuk až po ťuknutí – hudba se proto rozjede při prvním ťuknutí kamkoli
+// (i když se hra po zavření otevře rovnou uprostřed).
+['click', 'touchend', 'keydown'].forEach(udalost =>
+  addEventListener(udalost, (e) => { if (!(e.target.closest && e.target.closest('#hudbaTl'))) hudbaStart(); }, true));
 function ton(f, start, delka, typ = 'sine', hlasitost = 0.18) {
   if (!ac) return;
   const t = ac.currentTime + start;
@@ -432,7 +495,7 @@ $('start').onclick = () => {
 // ===================== Hádanka =====================
 let pokusy = 0, vyreseno = false, prehravac = null;
 
-function zastavZvuk() { if (prehravac) { prehravac.pause(); } }
+function zastavZvuk() { if (prehravac) { prehravac.pause(); } hudbaZtlum(false); }
 
 function zobrazHadanku() {
   zastavZvuk();
@@ -470,6 +533,7 @@ function zobrazHadanku() {
     const mojeHadanka = stav.i;
     const zvukNejde = () => {
       if (stav.i !== mojeHadanka || vyreseno) return; // chyba starého zvuku po přechodu dál
+      hudbaZtlum(false);
       popis.textContent = 'Zvuk teď nejde pustit (je telefon na internetu?). Pomůže nápověda pod hádankou.';
       $('napovedaText').classList.remove('skryte');
       $('napovedaTl').classList.add('skryte');
@@ -484,8 +548,8 @@ function zobrazHadanku() {
         });
       } else prehravac.pause();
     };
-    prehravac.onplay = () => { tl.textContent = '❚❚'; box.classList.add('hraje'); };
-    prehravac.onpause = prehravac.onended = () => { tl.textContent = '▶'; box.classList.remove('hraje'); };
+    prehravac.onplay = () => { tl.textContent = '❚❚'; box.classList.add('hraje'); hudbaZtlum(true); };
+    prehravac.onpause = prehravac.onended = () => { tl.textContent = '▶'; box.classList.remove('hraje'); hudbaZtlum(false); };
     prehravac.ontimeupdate = () => {
       if (prehravac.duration) lista.style.width = (100 * prehravac.currentTime / prehravac.duration) + '%';
     };
@@ -646,14 +710,15 @@ function zobrazVysledek(oslava) {
     .map(slovo => [...slovo].map(p => `<span style="animation-delay:${(n++) * 0.12}s">${p}</span>`).join(''))
     .join('<br>');
   $('zdroje').innerHTML = HADANKY.filter(h => h.zdroj).map(h =>
-    `<li>${h.zdroj.co} – ${h.zdroj.autor}, ${h.zdroj.licence}, <a href="${h.zdroj.url}" target="_blank" rel="noopener">Wikimedia Commons</a></li>`).join('');
+    `<li>${h.zdroj.co} – ${h.zdroj.autor}, ${h.zdroj.licence}, <a href="${h.zdroj.url}" target="_blank" rel="noopener">Wikimedia Commons</a></li>`).join('')
+    + `<li>${HUDBA.zdroj}</li>`;
   ukaz('hotovo');
   if (oslava) { fxFanfara(); konfety(); }
 }
 
 $('znovu').onclick = () => {
   if (!confirm('Opravdu začít celou hru znovu?')) return;
-  stav = { faze: 'uvod', i: 0 }; uloz(); prekresli();
+  stav = { faze: 'uvod', i: 0, hudba: stav.hudba }; uloz(); prekresli();
 };
 
 // ===================== Sníh a konfety =====================
@@ -692,6 +757,7 @@ function smycka(t) {
 }
 if (!klid) requestAnimationFrame(smycka);
 
+hudbaTlacitko();
 prekresli();
 </script>
 </body>
