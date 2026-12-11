@@ -222,13 +222,17 @@ const HADANKY = [
     zdroj: { co: 'Gejzír Strokkur', autor: 'Jakub Hałun', licence: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Strokkur_in_eruption,_Geysir_Geothermal_Field,_Haukadalur,_Iceland,_20230501_0902_3743.jpg' }
   },
   {
-    pismeno: 'A', nazev: 'Amerika (USA)',
+    pismeno: 'A', nazev: 'Amerika',
     zvuk: WM + 'a/a6/The_Star-Spangled_Banner_%281995%29_-_United_States_Air_Force_Reserve_Band.mp3',
     popisZvuku: 'Hymna',
-    otazka: 'Pusť si hymnu. Ve které zemi ji hrají?',
-    napoveda: 'Na vlajce má hvězdy a pruhy.',
-    odpovedi: ['amerika', 'usa', 'us', 'spojenestaty', 'spojenestatyamericke', 'america', 'unitedstates', 'sasa'],
-    skoro: [{ slova: ['washington', 'newyork', 'texas', 'kalifornie', 'florida'], text: 'To tam leží! Ale chci celou zemi.' }],
+    otazka: 'Pusť si hymnu a poznej, čí je. Na kterém světadílu ta země leží?',
+    napoveda: 'Je to hymna Spojených států. Ptám se ale na světadíl.',
+    odpovedi: ['amerika', 'severniamerika', 'america', 'northamerica'],
+    skoro: [
+      { slova: ['usa', 'us', 'spojenestaty', 'spojenestatyamericke', 'unitedstates', 'sasa'], text: 'Ano, je to hymna USA! 🇺🇸 A na kterém světadílu leží?' },
+      { slova: ['washington', 'newyork', 'texas', 'kalifornie', 'florida'], text: 'To leží v USA! A na kterém světadílu?' },
+      { slova: ['jizniamerika'], text: 'Skoro! USA ale leží v té severní části.' }
+    ],
     zdroj: { co: 'Americká hymna', autor: 'United States Air Force Reserve Band', licence: 'Public domain', url: 'https://commons.wikimedia.org/wiki/File:The_Star-Spangled_Banner_(1995)_-_United_States_Air_Force_Reserve_Band.mp3' }
   },
   {
