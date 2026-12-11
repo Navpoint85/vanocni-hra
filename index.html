@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kde je dárek?">
+<meta name="theme-color" content="#0b1d2a">
+<title>Kde je můj dárek?</title>
+<style>
+  :root {
+    --noc: #0b1d2a;
+    --noc2: #12324a;
+    --karta: #fffaf0;
+    --text: #1f2a30;
+    --tlumeny: #5b6870;
+    --cervena: #c8102e;
+    --zelena: #1f6f43;
+    --zlata: #f2c14e;
+    --modra: #2d6cdf;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    background: linear-gradient(180deg, var(--noc) 0%, var(--noc2) 100%) fixed;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+  #snih { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .obal {
+    position: relative; z-index: 1;
+    max-width: 480px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  }
+  header { text-align: center; }
+  #strom { width: 280px; height: auto; display: block; margin: 0 auto; }
+  .postup { font-size: 14px; opacity: .8; margin: 2px 0 10px; }
+  .koule { transition: transform .4s cubic-bezier(.3,1.6,.5,1); transform-box: fill-box; transform-origin: center; }
+  .koule.nova { animation: pop .7s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop { 0% { transform: scale(.2); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+  .karta {
+    background: var(--karta); color: var(--text);
+    border-radius: var(--radius); padding: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  h1 { font-size: 28px; margin: 6px 0 10px; text-align: center; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--cervena); text-transform: uppercase; letter-spacing: .06em; }
+  p { line-height: 1.45; margin: 0 0 12px; font-size: 17px; }
+  .otazka { font-size: 19px; font-weight: 600; line-height: 1.4; margin: 14px 0; }
+
+  .medium { border-radius: 14px; overflow: hidden; background: #e9e2d0; }
+  .medium img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+  .medium img.mapa { object-fit: contain; background: #dff0ff; padding: 8px; aspect-ratio: 4 / 3; }
+  .medium.emoji { font-size: 96px; text-align: center; padding: 18px 0; background: #eaf5ea; }
+
+  .prehravac { display: flex; align-items: center; gap: 14px; padding: 18px; background: linear-gradient(135deg, #1c3d5a, #0f2638); color: #fff; }
+  .prehravac button {
+    flex: none; width: 64px; height: 64px; border-radius: 50%; border: 0;
+    background: var(--zlata); color: var(--noc); font-size: 26px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .prehravac .info { flex: 1; min-width: 0; }
+  .prehravac .popis { font-size: 15px; margin-bottom: 8px; opacity: .9; }
+  .lista { height: 6px; background: rgba(255,255,255,.2); border-radius: 3px; overflow: hidden; }
+  .lista > div { height: 100%; width: 0; background: var(--zlata); transition: width .25s linear; }
+  .noty { font-size: 22px; letter-spacing: 4px; opacity: 0; transition: opacity .3s; }
+  .hraje .noty { opacity: 1; animation: noty 1.2s ease-in-out infinite; }
+  @keyframes noty { 50% { transform: translateY(-4px); } }
+
+  form { display: flex; gap: 8px; margin-top: 4px; }
+  input[type=text] {
+    flex: 1; min-width: 0; font-size: 18px; padding: 14px; border-radius: 12px;
+    border: 2px solid #d6cdb8; background: #fff; color: var(--text); outline: none;
+  }
+  input[type=text]:focus { border-color: var(--zelena); }
+  .tl {
+    font: inherit; font-size: 17px; font-weight: 600; border: 0; border-radius: 12px;
+    padding: 14px 18px; cursor: pointer; background: var(--zelena); color: #fff;
+  }
+  .tl.velke { display: block; width: 100%; padding: 16px; font-size: 19px; margin-top: 6px; }
+  .tl.cervene { background: var(--cervena); }
+  .tl.tichy { background: transparent; color: var(--tlumeny); font-weight: 500; padding: 10px; font-size: 15px; text-decoration: underline; }
+  .tl:disabled { opacity: .5; }
+  .radek-tl { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+
+  .zprava { min-height: 26px; margin: 12px 0 0; font-size: 17px; text-align: center; }
+  .zprava.ok { color: var(--zelena); font-weight: 700; }
+  .zprava.ne { color: var(--cervena); }
+  .zprava.skoro { color: #a66a00; }
+  .napoveda { background: #fff3cd; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 16px; }
+  .trese { animation: trese .4s; }
+  @keyframes trese { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+
+  /* tajenka */
+  .sloty { display: flex; justify-content: center; gap: 5px; margin: 8px 0; }
+  .slot {
+    width: 36px; height: 46px; border-radius: 9px; border: 2px dashed #c9bfa8;
+    display: grid; place-items: center; font-size: 24px; font-weight: 800; color: var(--text);
+    background: #fff;
+  }
+  .slot.zamceny { background: var(--zlata); border-color: var(--zlata); border-style: solid; }
+  .slot.aktivni { border-style: solid; border-color: var(--cervena); animation: blik 1.1s ease-in-out infinite; }
+  @keyframes blik { 50% { box-shadow: 0 0 0 4px rgba(200,16,46,.25); } }
+  .slot.nova { animation: pop .4s; }
+  .dlazdice { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 6px; min-height: 56px; }
+  .dlazdice button {
+    width: 50px; height: 54px; border: 0; border-radius: 50%; cursor: pointer;
+    font-size: 24px; font-weight: 800; color: #fff;
+    box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), 0 4px 10px rgba(0,0,0,.25);
+  }
+  .tl.pulsuje { animation: pulz 1s ease-in-out infinite; color: var(--cervena); }
+  @keyframes pulz { 50% { transform: scale(1.08); } }
+
+  .vysledek { text-align: center; }
+  .vysledek .tajenka { font-size: 40px; font-weight: 900; letter-spacing: .04em; color: var(--cervena); margin: 8px 0; line-height: 1.15; }
+  .vysledek .tajenka span { display: inline-block; animation: pop .6s backwards; }
+  .darek { font-size: 84px; animation: houpe 1.6s ease-in-out infinite; display: inline-block; }
+  @keyframes houpe { 50% { transform: rotate(8deg) scale(1.05); } }
+
+  details { margin-top: 18px; font-size: 13px; color: var(--tlumeny); }
+  details li { margin-bottom: 4px; }
+  details a { color: var(--tlumeny); }
+  .skryte { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="snih"></canvas>
+<div class="obal">
+  <header>
+    <svg id="strom" viewBox="0 0 300 232" aria-hidden="true">
+      <polygon points="150,8 156,24 173,24 159,34 164,50 150,40 136,50 141,34 127,24 144,24" fill="#f2c14e"/>
+      <polygon points="150,30 96,92 204,92" fill="#1f6f43"/>
+      <polygon points="150,62 72,146 228,146" fill="#1a6139"/>
+      <polygon points="150,100 42,204 258,204" fill="#155331"/>
+      <rect x="136" y="204" width="28" height="24" rx="3" fill="#7a4a24"/>
+      <g id="koule"></g>
+    </svg>
+    <div class="postup" id="postup"></div>
+  </header>
+
+  <!-- úvod -->
+  <section id="uvod" class="karta skryte">
+    <h1>Kde je můj dárek? 🎁</h1>
+    <p>Pod stromečkem je letos nějak prázdno… Ježíšek totiž dárek <b>schoval</b>.</p>
+    <p>Čeká tě <b>10 cestovatelských hádanek</b>. Za každou správnou odpověď se na stromečku rozsvítí jedno písmenko. Nakonec je poskládáš a zjistíš, kde dárek hledat.</p>
+    <p>🔊 Zesil zvuk, některé hádanky se poslouchají.</p>
+    <button class="tl velke cervene" id="start">Začít hledat</button>
+  </section>
+
+  <!-- hádanka -->
+  <section id="hra" class="karta skryte">
+    <h2 id="cislo"></h2>
+    <div id="medium" class="medium"></div>
+    <div class="otazka" id="otazka"></div>
+    <form id="formular" autocomplete="off">
+      <input type="text" id="odpoved" placeholder="Tvoje odpověď" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <button class="tl" type="submit">OK</button>
+    </form>
+    <div class="zprava" id="zprava"></div>
+    <div class="napoveda skryte" id="napovedaText"></div>
+    <div class="radek-tl">
+      <button class="tl tichy skryte" id="napovedaTl" type="button">💡 Nápověda</button>
+      <button class="tl tichy skryte" id="prozraditTl" type="button">Prozradit odpověď</button>
+    </div>
+    <button class="tl velke skryte" id="dalsi" type="button">Další hádanka →</button>
+  </section>
+
+  <!-- tajenka -->
+  <section id="tajenka" class="karta skryte">
+    <h1>Poslední úkol 🎄</h1>
+    <p>Máš všech 10 písmenek. Poskládej z nich, <b>kde je dárek schovaný</b>. Ťukej na písmenka ve správném pořadí: správné se přichytí na další místo, špatné odskočí zpátky.</p>
+    <div class="sloty" id="sloty1"></div>
+    <div class="sloty" id="sloty2"></div>
+    <div class="dlazdice" id="dlazdice"></div>
+    <div class="zprava" id="zpravaT"></div>
+    <div class="napoveda skryte" id="napovedaT"></div>
+    <div class="radek-tl">
+      <button class="tl tichy" id="napovezTl" type="button">💡 Nápověda</button>
+    </div>
+  </section>
+
+  <!-- výsledek -->
+  <section id="hotovo" class="karta vysledek skryte">
+    <div class="darek">🎁</div>
+    <p>Dárek je schovaný</p>
+    <div class="tajenka" id="vysledekText"></div>
+    <p><b>Běž se podívat!</b> Veselé Vánoce! 🎄</p>
+    <button class="tl tichy" id="znovu" type="button">Hrát znovu</button>
+    <details>
+      <summary>Zdroje obrázků a zvuků</summary>
+      <ul id="zdroje"></ul>
+    </details>
+  </section>
+</div>
+
+<script>
+// ===================== Nastavení =====================
+// Tajenka = kde je dárek. Písmena se berou z hádanek (pole "pismeno").
+// Text je zakódovaný (base64), aby nebyl ve zdrojáku čitelný na první pohled.
+const TAJENKA_TEXT = atob('WkEgVEVMRVZJWs0=').split(' ');
+const TAJENKA = TAJENKA_TEXT.map(slovo => [...slovo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')]);
+
+const WM = 'https://upload.wikimedia.org/wikipedia/commons/';
+const TH = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
+
+// Pořadí hádanek je schválně přeházené, aby písmena na stromečku nedávala tajenku popořadě.
+const HADANKY = [
+  {
+    pismeno: 'I', nazev: 'Island',
+    foto: TH + 'd/d3/Strokkur_in_eruption%2C_Geysir_Geothermal_Field%2C_Haukadalur%2C_Iceland%2C_20230501_0902_3743.jpg/960px-Strokkur_in_eruption%2C_Geysir_Geothermal_Field%2C_Haukadalur%2C_Iceland%2C_20230501_0902_3743.jpg',
+    alt: 'Gejzír chrlí sloup horké vody',
+    otazka: 'Ostrov ohně a ledu s gejzíry, jako je ten na fotce, leží na severu Atlantiku. Jak se jmenuje?',
+    napoveda: 'Hlavní město je Reykjavík.',
+    odpovedi: ['island', 'iceland'],
+    skoro: [{ slova: ['gejzir', 'geysir', 'strokkur', 'reykjavik', 'rejkjavik'], text: 'Místo sedí! Ale jak se jmenuje celý ostrov?' }],
+    zdroj: { co: 'Gejzír Strokkur', autor: 'Jakub Hałun', licence: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Strokkur_in_eruption,_Geysir_Geothermal_Field,_Haukadalur,_Iceland,_20230501_0902_3743.jpg' }
+  },
+  {
+    pismeno: 'A', nazev: 'Amerika (USA)',
+    zvuk: WM + 'a/a6/The_Star-Spangled_Banner_%281995%29_-_United_States_Air_Force_Reserve_Band.mp3',
+    popisZvuku: 'Hymna',
+    otazka: 'Pusť si hymnu. Ve které zemi ji hrají?',
+    napoveda: 'Na vlajce má hvězdy a pruhy.',
+    odpovedi: ['amerika', 'usa', 'us', 'spojenestaty', 'spojenestatyamericke', 'america', 'unitedstates', 'sasa'],
+    skoro: [{ slova: ['washington', 'newyork', 'texas', 'kalifornie', 'florida'], text: 'To tam leží! Ale chci celou zemi.' }],
+    zdroj: { co: 'Americká hymna', autor: 'United States Air Force Reserve Band', licence: 'Public domain', url: 'https://commons.wikimedia.org/wiki/File:The_Star-Spangled_Banner_(1995)_-_United_States_Air_Force_Reserve_Band.mp3' }
+  },
+  {
+    pismeno: 'T', nazev: 'Turecko',
+    foto: TH + '7/7e/Hot_air_balloon_at_sunrise_over_Cappadocia%2C_Turkey.JPG/960px-Hot_air_balloon_at_sunrise_over_Cappadocia%2C_Turkey.JPG',
+    alt: 'Horkovzdušný balon nad skalami za úsvitu',
+    otazka: 'Země, kde leží Istanbul a v Kappadokii létají balony, jako je ten na fotce. Která je to?',
+    napoveda: 'Hlavní město je Ankara.',
+    odpovedi: ['turecko', 'turkey', 'turkiye', 'turecka'],
+    skoro: [{ slova: ['kappadokie', 'kapadokie', 'cappadocia', 'istanbul', 'ankara', 'goreme'], text: 'Místo sedí! Ale ve které zemi to je?' }],
+    zdroj: { co: 'Balon nad Kappadokií', autor: 'MusikAnimal', licence: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Hot_air_balloon_at_sunrise_over_Cappadocia,_Turkey.JPG' }
+  },
+  {
+    pismeno: 'Z', nazev: 'Znojmo',
+    emoji: '🥒🍷',
+    otazka: 'Jihomoravské město nad řekou Dyjí, slavné okurkami a vínem. Které to je?',
+    napoveda: 'Leží kousek od rakouských hranic a má starou románskou rotundu.',
+    odpovedi: ['znojmo'],
+    skoro: [{ slova: ['mikulov', 'brno', 'valtice', 'lednice'], text: 'Jižní Morava sedí, ale tohle město to není. Okurky!' }]
+  },
+  {
+    pismeno: 'L', nazev: 'Londýn',
+    zvuk: WM + 'transcoded/6/69/Westminster_chimes_%281_January_1945%29.wav/Westminster_chimes_%281_January_1945%29.wav.mp3',
+    popisZvuku: 'Odbíjení věže',
+    otazka: 'Takhle odbíjí Big Ben. Ve kterém městě s červenými patrovými autobusy stojí?',
+    napoveda: 'Hlavní město Velké Británie.',
+    odpovedi: ['londyn', 'london'],
+    skoro: [
+      { slova: ['bigben', 'westminster'], text: 'Big Ben sedí! A ve kterém městě?' },
+      { slova: ['anglie', 'velkabritanie', 'britanie', 'uk', 'england', 'spojenekralovstvi'], text: 'Země sedí! Ale hledám město.' }
+    ],
+    zdroj: { co: 'Odbíjení Big Benu (1945)', autor: 'Great Brightstar (nahrávka Radio Oranje)', licence: 'Public domain', url: 'https://commons.wikimedia.org/wiki/File:Westminster_chimes_(1_January_1945).wav' }
+  },
+  {
+    pismeno: 'E', nazev: 'Egypt',
+    foto: TH + 'a/af/All_Gizah_Pyramids.jpg/960px-All_Gizah_Pyramids.jpg',
+    alt: 'Pyramidy v poušti',
+    otazka: 'Země pyramid a řeky Nil. Která je to?',
+    napoveda: 'Hlavní město je Káhira.',
+    odpovedi: ['egypt', 'egipt'],
+    skoro: [{ slova: ['giza', 'gize', 'gizeh', 'kahira', 'cairo', 'sfinga'], text: 'Místo sedí! Ale jaká je to země?' }],
+    zdroj: { co: 'Pyramidy v Gíze', autor: 'Ricardo Liberato', licence: 'CC BY-SA 2.0', url: 'https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg' }
+  },
+  {
+    pismeno: 'V', nazev: 'Vídeň',
+    zvuk: WM + 'transcoded/9/91/Strauss%2C_An_der_sch%C3%B6nen_blauen_Donau.ogg/Strauss%2C_An_der_sch%C3%B6nen_blauen_Donau.ogg.mp3',
+    popisZvuku: 'Valčík',
+    otazka: 'Tenhle valčík vznikl v hlavním městě Rakouska, kde se peče sachr. Které město to je?',
+    napoveda: 'Německy se mu říká Wien.',
+    odpovedi: ['viden', 'wien', 'vienna'],
+    skoro: [
+      { slova: ['rakousko', 'austria', 'osterreich'], text: 'Země sedí! Ale hledám město.' },
+      { slova: ['dunaj', 'modrydunaj', 'nakrasnemmodremdunaji', 'strauss'], text: 'Valčík jsi poznala! A ve kterém městě vznikl?' }
+    ],
+    zdroj: { co: 'J. Strauss: Na krásném modrém Dunaji', autor: 'European Archive', licence: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Strauss,_An_der_sch%C3%B6nen_blauen_Donau.ogg' }
+  },
+  {
+    pismeno: 'E', nazev: 'Etna',
+    foto: TH + 'd/d2/Etna_eruptions_April_2012.JPG/960px-Etna_eruptions_April_2012.JPG',
+    alt: 'Sopka chrlí lávu',
+    otazka: 'Nejvyšší činná sopka Evropy chrlí oheň nad Sicílií. Jak se jmenuje?',
+    napoveda: 'Má jen čtyři písmena.',
+    odpovedi: ['etna'],
+    skoro: [
+      { slova: ['sicilie', 'sicily', 'italie', 'italy'], text: 'Místo sedí! Ale jak se jmenuje ta sopka?' },
+      { slova: ['vesuv', 'vezuv', 'stromboli'], text: 'Skoro! Ale tahle sopka je na Sicílii.' }
+    ],
+    zdroj: { co: 'Erupce Etny', autor: 'Walter Isack (isiwal)', licence: 'CC BY-SA 3.0 AT', url: 'https://commons.wikimedia.org/wiki/File:Etna_eruptions_April_2012.JPG' }
+  },
+  {
+    pismeno: 'I', nazev: 'Itálie',
+    foto: TH + '9/9c/Map_of_Italy_blank_%28green%29.svg/960px-Map_of_Italy_blank_%28green%29.svg.png',
+    mapa: true,
+    alt: 'Mapa země ve tvaru holínky',
+    otazka: 'Která země má tvar holínky?',
+    napoveda: 'Pizza, špagety a Řím.',
+    odpovedi: ['italie', 'italy', 'italia'],
+    skoro: [{ slova: ['rim', 'roma', 'rome', 'sicilie', 'sardinie'], text: 'Tam to je! Ale jak se jmenuje celá země?' }],
+    zdroj: { co: 'Mapa Itálie', autor: 'Flanker / Yiyi', licence: 'Public domain', url: 'https://commons.wikimedia.org/wiki/File:Map_of_Italy_blank_(green).svg' }
+  },
+  {
+    pismeno: 'Z', nazev: 'Záhřeb',
+    foto: TH + '3/3a/St._Mark%27s_Church%2C_Zagreb_02.jpg/960px-St._Mark%27s_Church%2C_Zagreb_02.jpg',
+    alt: 'Kostel s barevnou kachlovou střechou',
+    otazka: 'Na fotce je kostel svatého Marka. Stojí v hlavním městě Chorvatska – jak se to město jmenuje?',
+    napoveda: 'Neleží u moře, ale ve vnitrozemí, kousek od Slovinska.',
+    odpovedi: ['zahreb', 'zagreb'],
+    skoro: [
+      { slova: ['chorvatsko', 'croatia', 'hrvatska'], text: 'Země sedí! A její hlavní město?' },
+      { slova: ['rijeka', 'split', 'dubrovnik', 'zadar', 'pula', 'makarska', 'sibenik', 'opatija', 'porec', 'trogir'], text: 'To je město u moře. Hledám hlavní město Chorvatska.' }
+    ],
+    zdroj: { co: 'Kostel sv. Marka v Záhřebu', autor: 'Bernard Gagnon', licence: 'CC BY-SA 4.0', url: "https://commons.wikimedia.org/wiki/File:St._Mark's_Church,_Zagreb_02.jpg" }
+  }
+];
+
+const BARVY_KOULI = ['#c8102e', '#2d6cdf', '#f2c14e', '#b03fc7', '#e8742a'];
+const POZICE_KOULI = [[130,76],[170,76],[108,126],[150,118],[192,126],[84,186],[120,176],[156,188],[192,176],[226,188]];
+
+// ===================== Stav =====================
+const KLIC = 'vanocni-hra-v1';
+if (new URLSearchParams(location.search).has('reset')) {
+  localStorage.removeItem(KLIC);
+  history.replaceState(null, '', location.pathname);
+}
+let stav = nacti() || { faze: 'uvod', i: 0 };
+function nacti() { try { return JSON.parse(localStorage.getItem(KLIC)); } catch { return null; } }
+function uloz() { try { localStorage.setItem(KLIC, JSON.stringify(stav)); } catch {} }
+
+const $ = (id) => document.getElementById(id);
+
+// ===================== Zvukové efekty =====================
+let ac = null;
+function zvukyStart() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {}
+}
+function ton(f, start, delka, typ = 'sine', hlasitost = 0.18) {
+  if (!ac) return;
+  const t = ac.currentTime + start;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = typ; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(hlasitost, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + delka);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + delka + 0.05);
+}
+const fxDobre = () => { ton(784, 0, .25); ton(988, .1, .25); ton(1319, .2, .45); };
+const fxSpatne = () => { ton(220, 0, .18, 'triangle', .15); ton(185, .15, .3, 'triangle', .15); };
+const fxPismeno = () => { ton(1568, 0, .15, 'sine', .1); ton(2093, .08, .3, 'sine', .08); };
+const fxFanfara = () => {
+  [[523,0],[659,.15],[784,.3],[1047,.45]].forEach(([f,s]) => ton(f, s, .35, 'triangle', .2));
+  [523,659,784,1047].forEach(f => ton(f, .7, 1.4, 'sine', .12));
+};
+
+// ===================== Pomocné =====================
+function normuj(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function vzdalenost(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function tolerance(slovo) { return slovo.length >= 9 ? 2 : slovo.length >= 4 ? 1 : 0; }
+function sedi(vstup, seznam) { return seznam.some(o => vstup === o || vzdalenost(vstup, o) <= tolerance(o)); }
+function zamichej(pole) {
+  const a = pole.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// ===================== Stromeček =====================
+function kresliStrom(novaKoule = -1) {
+  const g = $('koule');
+  g.innerHTML = '';
+  POZICE_KOULI.forEach(([x, y], k) => {
+    const hotova = k < stav.i || stav.faze === 'tajenka' || stav.faze === 'hotovo';
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'koule' + (k === novaKoule ? ' nova' : ''));
+    el.innerHTML = hotova
+      ? `<line x1="${x}" y1="${y-19}" x2="${x}" y2="${y-15}" stroke="#ddd" stroke-width="2"/>
+         <circle cx="${x}" cy="${y}" r="16" fill="${BARVY_KOULI[k % BARVY_KOULI.length]}"/>
+         <circle cx="${x-5}" cy="${y-5}" r="4" fill="rgba(255,255,255,.45)"/>
+         <text x="${x}" y="${y+6.5}" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="-apple-system,Segoe UI,sans-serif">${HADANKY[k].pismeno}</text>`
+      : `<circle cx="${x}" cy="${y}" r="13" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/>`;
+    g.appendChild(el);
+  });
+  const hotovych = (stav.faze === 'tajenka' || stav.faze === 'hotovo') ? HADANKY.length : stav.i;
+  $('postup').textContent = stav.faze === 'uvod' ? '' : `Písmenek na stromečku: ${hotovych} z ${HADANKY.length}`;
+}
+
+// ===================== Obrazovky =====================
+function ukaz(id) {
+  ['uvod', 'hra', 'tajenka', 'hotovo'].forEach(s => $(s).classList.toggle('skryte', s !== id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function prekresli() {
+  kresliStrom();
+  if (stav.faze === 'uvod') {
+    $('start').textContent = stav.i > 0 ? 'Pokračovat' : 'Začít hledat';
+    ukaz('uvod');
+  } else if (stav.faze === 'hra') { zobrazHadanku(); }
+  else if (stav.faze === 'tajenka') { zobrazTajenku(); }
+  else { zobrazVysledek(false); }
+}
+
+$('start').onclick = () => {
+  zvukyStart();
+  stav.faze = 'hra'; uloz();
+  prekresli();
+};
+
+// ===================== Hádanka =====================
+let pokusy = 0, vyreseno = false, prehravac = null;
+
+function zastavZvuk() { if (prehravac) { prehravac.pause(); } }
+
+function zobrazHadanku() {
+  zastavZvuk();
+  const h = HADANKY[stav.i];
+  pokusy = 0; vyreseno = false;
+  $('cislo').textContent = `Hádanka ${stav.i + 1} z ${HADANKY.length}`;
+  $('otazka').textContent = h.otazka;
+  $('zprava').textContent = ''; $('zprava').className = 'zprava';
+  $('napovedaText').textContent = h.napoveda; $('napovedaText').classList.add('skryte');
+  $('napovedaTl').classList.add('skryte');
+  $('prozraditTl').classList.add('skryte');
+  $('dalsi').classList.add('skryte');
+  $('formular').classList.remove('skryte');
+  $('odpoved').value = ''; $('odpoved').disabled = false;
+
+  const m = $('medium');
+  m.className = 'medium'; m.innerHTML = '';
+  if (h.foto) {
+    const img = new Image();
+    img.src = h.foto; img.alt = h.alt || ''; img.decoding = 'async';
+    if (h.mapa) img.className = 'mapa';
+    img.onerror = () => { m.className = 'medium emoji'; m.textContent = '🌍'; };
+    m.appendChild(img);
+  } else if (h.zvuk) {
+    m.innerHTML = `<div class="prehravac" id="prehr">
+      <button type="button" id="hrajTl" aria-label="Přehrát">▶</button>
+      <div class="info"><div class="popis">${h.popisZvuku} – ťukni a poslouchej</div><div class="lista"><div id="lista"></div></div></div>
+      <div class="noty">♪♫</div></div>`;
+    prehravac = new Audio();
+    prehravac.preload = 'none';
+    prehravac.src = h.zvuk;
+    const tl = $('hrajTl'), box = $('prehr'), lista = $('lista'), popis = box.querySelector('.popis');
+    // Když zvuk nejde pustit (bez internetu), napiš to v přehrávači a rovnou ukaž nápovědu,
+    // aby šla hádanka uhodnout i bez poslechu.
+    const mojeHadanka = stav.i;
+    const zvukNejde = () => {
+      if (stav.i !== mojeHadanka || vyreseno) return; // chyba starého zvuku po přechodu dál
+      popis.textContent = 'Zvuk teď nejde pustit (je telefon na internetu?). Pomůže nápověda pod hádankou.';
+      $('napovedaText').classList.remove('skryte');
+      $('napovedaTl').classList.add('skryte');
+    };
+    prehravac.onerror = zvukNejde;
+    tl.onclick = () => {
+      zvukyStart();
+      if (prehravac.paused) {
+        prehravac.play().catch((e) => {
+          // AbortError = rychlé dvojité ťuknutí (pauza během načítání) – to není chyba
+          if (e && e.name !== 'AbortError') zvukNejde();
+        });
+      } else prehravac.pause();
+    };
+    prehravac.onplay = () => { tl.textContent = '❚❚'; box.classList.add('hraje'); };
+    prehravac.onpause = prehravac.onended = () => { tl.textContent = '▶'; box.classList.remove('hraje'); };
+    prehravac.ontimeupdate = () => {
+      if (prehravac.duration) lista.style.width = (100 * prehravac.currentTime / prehravac.duration) + '%';
+    };
+  } else {
+    m.className = 'medium emoji';
+    m.textContent = h.emoji || '🌍';
+  }
+  ukaz('hra');
+  // Přednačti obrázek další hádanky
+  const dalsi = HADANKY[stav.i + 1];
+  if (dalsi && dalsi.foto) { const p = new Image(); p.src = dalsi.foto; }
+}
+
+$('formular').onsubmit = (e) => {
+  e.preventDefault();
+  if (vyreseno) return;
+  zvukyStart();
+  const h = HADANKY[stav.i];
+  const vstup = normuj($('odpoved').value);
+  if (!vstup) return;
+  const z = $('zprava');
+  if (sedi(vstup, h.odpovedi)) { spravne(false); return; }
+  const skoro = (h.skoro || []).find(s => sedi(vstup, s.slova));
+  if (skoro) {
+    z.textContent = skoro.text; z.className = 'zprava skoro';
+    return;
+  }
+  pokusy++;
+  fxSpatne();
+  const hlasky = ['Tohle to není, zkus to znovu.', 'Ještě ne… 🙂', 'Vedle, ale nevzdávej to!'];
+  z.textContent = hlasky[(pokusy - 1) % hlasky.length]; z.className = 'zprava ne';
+  $('formular').classList.remove('trese'); void $('formular').offsetWidth; $('formular').classList.add('trese');
+  if (pokusy >= 1) $('napovedaTl').classList.remove('skryte');
+  if (pokusy >= 3) $('prozraditTl').classList.remove('skryte');
+};
+
+$('napovedaTl').onclick = () => { $('napovedaText').classList.remove('skryte'); $('napovedaTl').classList.add('skryte'); };
+$('prozraditTl').onclick = () => spravne(true);
+
+function spravne(prozrazeno) {
+  vyreseno = true;
+  const h = HADANKY[stav.i];
+  const z = $('zprava');
+  z.innerHTML = prozrazeno
+    ? `Odpověď je <b>${h.nazev}</b>. Písmenko <b>${h.pismeno}</b> i tak putuje na stromeček.`
+    : `Správně, <b>${h.nazev}</b>! 🎉 Písmenko <b>${h.pismeno}</b> putuje na stromeček.`;
+  z.className = 'zprava ok';
+  $('odpoved').disabled = true; $('odpoved').blur();
+  $('formular').classList.add('skryte');
+  $('napovedaTl').classList.add('skryte'); $('prozraditTl').classList.add('skryte');
+  prozrazeno ? fxPismeno() : fxDobre();
+  const k = stav.i;
+  stav.i++;
+  if (stav.i >= HADANKY.length) stav.faze = 'tajenka';
+  uloz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => { kresliStrom(k); fxPismeno(); }, 350);
+  $('dalsi').textContent = stav.faze === 'tajenka' ? 'Na tajenku →' : 'Další hádanka →';
+  $('dalsi').classList.remove('skryte');
+}
+
+$('dalsi').onclick = () => { zastavZvuk(); prekresli(); };
+
+// ===================== Tajenka =====================
+// Skládá se ťukáním: správné písmenko se přichytí na další místo, špatné odskočí.
+// Nápověda: napoprvé slovní, pak pokaždé doplní další písmenko.
+let dlazdice = [], pouzite = new Set(), hotovych = 0, chybZaSebou = 0, napovedaKrok = 0;
+const CIL = TAJENKA.flat();
+const ZOBRAZ = [...TAJENKA_TEXT.join('')];
+const NAPOVEDA_TAJENKY = '📺 Na tuhle věc se večer díváš, když dávají pohádky nebo zprávy. A dárek je schovaný… za ní!';
+
+function zobrazTajenku() {
+  zastavZvuk();
+  let pismena;
+  do { pismena = zamichej(HADANKY.map(h => h.pismeno)); } while (pismena.join('') === CIL.join(''));
+  dlazdice = pismena.map((p, id) => ({ id, p, barva: BARVY_KOULI[id % BARVY_KOULI.length] }));
+  pouzite = new Set(); hotovych = 0; chybZaSebou = 0; napovedaKrok = 0;
+  $('zpravaT').textContent = ''; $('zpravaT').className = 'zprava';
+  $('napovedaT').classList.add('skryte');
+  $('napovezTl').textContent = '💡 Nápověda';
+  $('napovezTl').classList.remove('pulsuje', 'skryte');
+  kresliTajenku();
+  ukaz('tajenka');
+}
+
+function kresliTajenku(nova = -1) {
+  const s1 = $('sloty1'), s2 = $('sloty2');
+  s1.innerHTML = ''; s2.innerHTML = '';
+  CIL.forEach((_, k) => {
+    const b = document.createElement('div');
+    b.className = 'slot' + (k < hotovych ? ' zamceny' : '') + (k === hotovych ? ' aktivni' : '') + (k === nova ? ' nova' : '');
+    b.textContent = k < hotovych ? ZOBRAZ[k] : '';
+    (k < TAJENKA[0].length ? s1 : s2).appendChild(b);
+  });
+  const box = $('dlazdice');
+  box.innerHTML = '';
+  dlazdice.forEach(d => {
+    if (pouzite.has(d.id)) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = d.p; b.style.background = d.barva;
+    b.onclick = () => tukni(d, b);
+    box.appendChild(b);
+  });
+}
+
+function prichyt(d) {
+  pouzite.add(d.id);
+  const k = hotovych++;
+  ton(523 * Math.pow(2, k / 12), 0, .2, 'sine', .14);
+  kresliTajenku(k);
+  if (hotovych === CIL.length) {
+    $('zpravaT').textContent = 'Máš to! 🎉'; $('zpravaT').className = 'zprava ok';
+    $('napovezTl').classList.add('skryte');
+    stav.faze = 'hotovo'; uloz();
+    setTimeout(() => zobrazVysledek(true), 1000);
+  }
+}
+
+function tukni(d, el) {
+  zvukyStart();
+  if (hotovych >= CIL.length) return;
+  if (d.p === CIL[hotovych]) {
+    chybZaSebou = 0;
+    $('zpravaT').textContent = ''; $('zpravaT').className = 'zprava';
+    prichyt(d);
+  } else {
+    chybZaSebou++;
+    fxSpatne();
+    el.classList.remove('trese'); void el.offsetWidth; el.classList.add('trese');
+    $('zpravaT').textContent = chybZaSebou >= 3 ? 'Nevíš si rady? Zkus nápovědu 💡' : 'Tohle písmenko tam ještě nepatří.';
+    $('zpravaT').className = 'zprava ne';
+    if (chybZaSebou >= 3) $('napovezTl').classList.add('pulsuje');
+  }
+}
+
+$('napovezTl').onclick = () => {
+  zvukyStart();
+  $('napovezTl').classList.remove('pulsuje');
+  if (napovedaKrok === 0) {
+    napovedaKrok = 1;
+    $('napovedaT').textContent = NAPOVEDA_TAJENKY;
+    $('napovedaT').classList.remove('skryte');
+    $('napovezTl').textContent = '💡 Doplň za mě další písmenko';
+    return;
+  }
+  if (hotovych >= CIL.length) return;
+  chybZaSebou = 0;
+  $('zpravaT').textContent = ''; $('zpravaT').className = 'zprava';
+  prichyt(dlazdice.find(t => t.p === CIL[hotovych] && !pouzite.has(t.id)));
+};
+
+// ===================== Výsledek =====================
+function zobrazVysledek(oslava) {
+  zastavZvuk();
+  kresliStrom();
+  let n = 0;
+  $('vysledekText').innerHTML = TAJENKA_TEXT
+    .map(slovo => [...slovo].map(p => `<span style="animation-delay:${(n++) * 0.12}s">${p}</span>`).join(''))
+    .join('<br>');
+  $('zdroje').innerHTML = HADANKY.filter(h => h.zdroj).map(h =>
+    `<li>${h.zdroj.co} – ${h.zdroj.autor}, ${h.zdroj.licence}, <a href="${h.zdroj.url}" target="_blank" rel="noopener">Wikimedia Commons</a></li>`).join('');
+  ukaz('hotovo');
+  if (oslava) { fxFanfara(); konfety(); }
+}
+
+$('znovu').onclick = () => {
+  if (!confirm('Opravdu začít celou hru znovu?')) return;
+  stav = { faze: 'uvod', i: 0 }; uloz(); prekresli();
+};
+
+// ===================== Sníh a konfety =====================
+const cv = $('snih'), cx = cv.getContext('2d');
+let W = 0, H = 0, vlocky = [], kousky = [];
+function velikost() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+velikost(); addEventListener('resize', velikost);
+const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
+for (let i = 0; i < 70; i++) vlocky.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.5, v: .3 + Math.random() * .8, s: Math.random() * 6 });
+function konfety() {
+  const b = ['#c8102e', '#f2c14e', '#2d6cdf', '#1f6f43', '#ffffff', '#e8742a'];
+  for (let i = 0; i < 160; i++) kousky.push({
+    x: W / 2, y: H * 0.35, vx: (Math.random() - .5) * 12, vy: -4 - Math.random() * 9,
+    w: 6 + Math.random() * 6, h: 4 + Math.random() * 4, a: Math.random() * 6, va: (Math.random() - .5) * .3,
+    c: b[i % b.length], zivot: 220
+  });
+}
+function smycka(t) {
+  cx.clearRect(0, 0, W, H);
+  cx.fillStyle = 'rgba(255,255,255,.8)';
+  for (const f of vlocky) {
+    f.y += f.v; f.x += Math.sin(t / 1500 + f.s) * .3;
+    if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); cx.fill();
+  }
+  kousky = kousky.filter(k => k.zivot-- > 0 && k.y < H + 20);
+  for (const k of kousky) {
+    k.vy += .25; k.vx *= .99; k.x += k.vx; k.y += k.vy; k.a += k.va;
+    cx.save(); cx.translate(k.x, k.y); cx.rotate(k.a); cx.fillStyle = k.c; cx.fillRect(-k.w / 2, -k.h / 2, k.w, k.h); cx.restore();
+  }
+  requestAnimationFrame(smycka);
+}
+if (!klid) requestAnimationFrame(smycka);
+
+prekresli();
+</script>
+</body>
+</html>
